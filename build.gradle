@@ -1,0 +1,91 @@
+plugins {
+    id 'java-library'
+    id 'org.jetbrains.kotlin.jvm' version '2.2.21'
+    id 'net.neoforged.gradle.userdev' version '7.1.38'
+    id 'com.gradleup.shadow' version '9.2.2'
+}
+
+def modVersion = new Properties()
+file('version.properties').withInputStream { modVersion.load(it) }
+group = 'me.sorihiko.dango'
+version = modVersion.getProperty('version')
+base.archivesName = 'DangoMusic'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+kotlin.jvmToolchain(21)
+
+repositories {
+    mavenCentral()
+}
+
+// Compile the existing shared code and only the NeoForge 1.21.1 platform adapter.
+sourceSets.main {
+    java.srcDirs = [
+        'common/core/src/main/java',
+        'modern/versions/1.21.1-neoforge/src/main/java',
+    ]
+    kotlin.srcDirs = [
+        'common/core/src/main/kotlin',
+        'common/ui/src/main/kotlin',
+        'modern/src/main/kotlin',
+        'modern/src/mc1.21.1/kotlin',
+    ]
+    // Expose Java declarations to Kotlin's mixed-source analysis as well.
+    kotlin.srcDirs += java.srcDirs
+    resources.srcDirs = [
+        'common/core/src/main/resources',
+        'common/ui/src/main/resources',
+        'modern/src/main/resources',
+        'modern/versions/1.21.1-neoforge/src/main/resources',
+    ]
+}
+
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
+dependencies {
+    implementation 'net.neoforged:neoforge:21.1.238'
+    shade 'org.jetbrains.kotlin:kotlin-stdlib:2.2.21'
+    shade 'javazoom:jlayer:1.0.1'
+    shade 'org.jcraft:jorbis:0.0.17'
+    shade 'com.google.zxing:core:3.3.3'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources') {
+    def props = [version: project.version.toString(), minecraft_range: '[1.21.1,1.21.2)',
+                 java_version: '21', target: '1.21.1-neoforge']
+    inputs.properties(props)
+    filesMatching(['META-INF/neoforge.mods.toml', 'dangomusic-build.properties']) {
+        expand(props)
+    }
+}
+
+tasks.named('jar') {
+    archiveClassifier = 'dev'
+}
+
+// NeoForge 1.21.1 uses Mojang names at runtime; no Loom remapping is needed.
+tasks.named('shadowJar') {
+    configurations = [project.configurations.shade]
+    archiveVersion = "${project.version}+1.21.1"
+    archiveClassifier = 'neoforge'
+    relocate 'kotlin', 'me.sorihiko.dango.shadow.kotlin'
+    relocate 'org.intellij.lang.annotations', 'me.sorihiko.dango.shadow.annotations.intellij'
+    relocate 'org.jetbrains.annotations', 'me.sorihiko.dango.shadow.annotations.jetbrains'
+    relocate 'javazoom', 'me.sorihiko.dango.shadow.javazoom'
+    relocate 'com.jcraft', 'me.sorihiko.dango.shadow.jcraft'
+    relocate 'com.google.zxing', 'me.sorihiko.dango.shadow.zxing'
+    exclude 'module-info.class', 'META-INF/versions/**', 'META-INF/*.kotlin_module'
+    addMultiReleaseAttribute = false
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}
