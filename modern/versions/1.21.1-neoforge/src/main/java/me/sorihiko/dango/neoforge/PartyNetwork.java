@@ -20,6 +20,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.UUID;
@@ -37,6 +38,18 @@ final class PartyNetwork {
         static final Type<Frame> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("dangomusic", "party"));
         static final StreamCodec<RegistryFriendlyByteBuf, Frame> CODEC = StreamCodec.of(
             (buf, frame) -> buf.writeUtf(frame.data(), 32767), buf -> new Frame(buf.readUtf(32767)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** 分享邀请只从客户端发往服务端；富文本由服务端通过原版系统聊天广播。 */
+    record Invite(String roomCode) implements CustomPacketPayload {
+        static final Type<Invite> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("dangomusic", "party_invite"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Invite> CODEC = StreamCodec.of(
+            (buf, invite) -> buf.writeUtf(invite.roomCode(), 8), buf -> new Invite(buf.readUtf(8)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -69,8 +82,20 @@ final class PartyNetwork {
         });
     }
 
+    static boolean share(String roomCode) {
+        return FMLEnvironment.dist == Dist.CLIENT && Client.share(roomCode);
+    }
+
     private static void onRegister(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playBidirectional(Frame.TYPE, Frame.CODEC, PartyNetwork::onFrame);
+        PayloadRegistrar registrar = event.registrar("1").optional();
+        registrar.playBidirectional(Frame.TYPE, Frame.CODEC, PartyNetwork::onFrame);
+        registrar.playToServer(Invite.TYPE, Invite.CODEC, PartyNetwork::onInvite);
+    }
+
+    private static void onInvite(Invite invite, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player) || !PartyShare.validRoomCode(invite.roomCode())) return;
+        player.getServer().getPlayerList().broadcastSystemMessage(
+            PartyShare.message(player.getGameProfile().getName(), invite.roomCode()), false);
     }
 
     private static void onFrame(Frame frame, IPayloadContext context) {
@@ -96,6 +121,13 @@ final class PartyNetwork {
             ClientPacketListener connection = Minecraft.getInstance().getConnection();
             if (connection == null || !connection.hasChannel(Frame.TYPE)) return false;
             PacketDistributor.sendToServer(new Frame(frame));
+            return true;
+        }
+
+        static boolean share(String roomCode) {
+            ClientPacketListener connection = Minecraft.getInstance().getConnection();
+            if (connection == null || !connection.hasChannel(Invite.TYPE)) return false;
+            PacketDistributor.sendToServer(new Invite(roomCode));
             return true;
         }
 

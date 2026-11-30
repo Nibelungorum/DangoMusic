@@ -29,6 +29,7 @@ internal class PartyPage(private val screen: MusicScreen) {
     var proxyRect = LayoutBounds()
         private set
     private var copiedAt = 0L
+    private var sharedAt = 0L
 
     fun draw(area: LayoutBounds) {
         val ctx = ui.ctx
@@ -93,10 +94,21 @@ internal class PartyPage(private val screen: MusicScreen) {
             val code = ListenParty.code
             ui.text(code, x, y, 40f, Theme.TEXT_PRIMARY, Theme.FONT_DISPLAY)
             val cw = ui.width(code, 40f, Theme.FONT_DISPLAY)
-            val copied = System.currentTimeMillis() - copiedAt < 1500
-            ui.pill(LayoutBounds(x + cw + 18f, y + 8f, 80f, 28f), Color(1f, 1f, 1f, 0.12f), if (copied) I18n.text("Copied") else I18n.text("Copy")) {
-                DangoClient.platform.clipboard = code
-                copiedAt = System.currentTimeMillis()
+            if (DangoClient.platform.canSharePartyRoom) {
+                val shared = System.currentTimeMillis() - sharedAt < 1500
+                ui.pill(LayoutBounds(x + cw + 18f, y + 8f, 80f, 28f), Color(1f, 1f, 1f, 0.12f), if (shared) I18n.text("Shared") else I18n.text("Share")) {
+                    if (DangoClient.platform.sharePartyRoom(code)) {
+                        sharedAt = System.currentTimeMillis()
+                    } else {
+                        Library.showTemporaryStatus(I18n.text("The current server does not support Listen Together sharing."), 4_000L)
+                    }
+                }
+            } else {
+                val copied = System.currentTimeMillis() - copiedAt < 1500
+                ui.pill(LayoutBounds(x + cw + 18f, y + 8f, 80f, 28f), Color(1f, 1f, 1f, 0.12f), if (copied) I18n.text("Copied") else I18n.text("Copy")) {
+                    DangoClient.platform.clipboard = code
+                    copiedAt = System.currentTimeMillis()
+                }
             }
             y += 66f
 

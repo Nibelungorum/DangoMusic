@@ -3,6 +3,7 @@ plugins {
     id 'org.jetbrains.kotlin.jvm' version '2.2.21'
     id 'net.neoforged.gradle.userdev' version '7.1.38'
     id 'com.gradleup.shadow' version '9.2.2'
+    id 'maven-publish'
 }
 
 def modVersion = new Properties()
@@ -40,6 +41,10 @@ sourceSets.main {
     ]
 }
 
+sourceSets.test {
+    java.srcDirs = ['modern/versions/1.21.1-neoforge/src/test/java']
+}
+
 configurations {
     shade
     implementation.extendsFrom shade
@@ -51,11 +56,16 @@ dependencies {
     shade 'javazoom:jlayer:1.0.1'
     shade 'org.jcraft:jorbis:0.0.17'
     shade 'com.google.zxing:core:3.3.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 tasks.named('processResources') {
@@ -88,4 +98,24 @@ tasks.named('shadowJar') {
 
 tasks.named('assemble') {
     dependsOn tasks.named('shadowJar')
+}
+
+publishing {
+    publications {
+        neoforge(MavenPublication) {
+            artifactId = 'DangoMusic'
+            version = "${project.version}+1.21.1"
+            artifact tasks.named('shadowJar')
+        }
+    }
+    repositories {
+        maven {
+            name = 'howxu'
+            url = uri('https://maven.howxu.cn')
+            credentials {
+                username = System.getenv('MAVEN_USERNAME')
+                password = System.getenv('MAVEN_PASSWORD')
+            }
+        }
+    }
 }

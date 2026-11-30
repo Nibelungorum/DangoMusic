@@ -4,11 +4,14 @@ import me.sorihiko.dango.modern.DanceRender;
 import me.sorihiko.dango.modern.ModernDango;
 import me.sorihiko.dango.music.Dance;
 import me.sorihiko.dango.modern.ModernKeyBindings;
+import me.sorihiko.dango.modern.ModernPlatform;
+import me.sorihiko.dango.party.ListenParty;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
@@ -38,6 +41,8 @@ public class DangoMusicNeoForge {
         static void init(IEventBus modBus) {
             modBus.addListener((RegisterKeyMappingsEvent event) -> ModernKeyBindings.register(event::register));
             ModernDango.start();
+            ModernPlatform.INSTANCE.setPartyRoomSharer(PartyNetwork::share);
+            NeoForge.EVENT_BUS.addListener(Client::onRegisterClientCommands);
             NeoForge.EVENT_BUS.addListener(Client::onClientTick);
             NeoForge.EVENT_BUS.addListener(Client::onPlaySound);
             NeoForge.EVENT_BUS.addListener(Client::onRenderLevel);
@@ -45,6 +50,10 @@ public class DangoMusicNeoForge {
             NeoForge.EVENT_BUS.addListener(Client::onLayerDrawn);
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Client::onRenderLivingPre);
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Client::onRenderLivingPost);
+        }
+
+        private static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
+            PartyShare.registerCommands(event.getDispatcher(), ListenParty.INSTANCE::join);
         }
 
         private static void onMenuDraw(net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) {
