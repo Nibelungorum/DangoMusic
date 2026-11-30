@@ -82,6 +82,12 @@ interface Platform {
     /** 仅在本地聊天栏显示提示；世界未就绪时返回 false，不能向服务器发送聊天消息。 */
     fun showChatMessage(message: String, copyText: String = "", copyHint: String = ""): Boolean = false
 
+    /** 平台是否实现一起听邀请；未实现的平台继续显示原来的房间码复制按钮。 */
+    val canSharePartyRoom: Boolean get() = false
+
+    /** 向当前服务器发送一起听邀请；平台或服务端不支持时返回 false。 */
+    fun sharePartyRoom(roomCode: String): Boolean = false
+
     /** 打开内置播放器 */
     fun openMusicScreen()
 

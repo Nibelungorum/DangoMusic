@@ -2,13 +2,14 @@ package me.sorihiko.dango.fabric;
 
 import me.sorihiko.dango.party.PartyNet;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -38,34 +39,82 @@ final class PartyNetwork {
         }
     }
 
+    /** 分享邀请由服务端通过原版系统聊天广播。 */
+    record Invite(String roomCode) implements CustomPacketPayload {
+        static final Type<Invite> TYPE = new Type<>(Identifier.fromNamespaceAndPath("dangomusic", "party_invite"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Invite> CODEC = StreamCodec.of(
+            (buf, invite) -> buf.writeUtf(invite.roomCode(), 8), buf -> new Invite(buf.readUtf(8)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** 只注册一次：同一个通道注册两次，新版本的加载器会直接让游戏启动失败 */
     private static boolean registered;
+    private static volatile MinecraftServer currentServer;
 
     static void register() {
         if (registered) return;
         registered = true;
         PayloadTypeRegistry.serverboundPlay().register(Frame.TYPE, Frame.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Frame.TYPE, Frame.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Invite.TYPE, Invite.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Frame.TYPE, (frame, context) ->
             PartyNet.serverReceived(context.player().getUUID(), frame.data()));
-        ClientPlayNetworking.registerGlobalReceiver(Frame.TYPE, (frame, context) -> PartyNet.clientReceived(frame.data()));
+        ServerPlayNetworking.registerGlobalReceiver(Invite.TYPE, (invite, context) -> {
+            MinecraftServer server = currentServer;
+            if (server != null && PartyShare.validRoomCode(invite.roomCode())) {
+                server.getPlayerList().broadcastSystemMessage(
+                    PartyShare.message(context.player().getName().getString(), invite.roomCode()), false);
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> PartyNet.playerLeft(handler.getPlayer().getUUID()));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> PartyNet.serverStopped());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PartyNet.clientDisconnected());
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> currentServer = server);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            currentServer = null;
+            PartyNet.serverStopped();
+        });
         PartyNet.INSTANCE.setLink(new PartyNet.Link() {
             @Override
             public boolean toServer(String frame) {
-                if (!ClientPlayNetworking.canSend(Frame.TYPE)) return false;
-                ClientPlayNetworking.send(new Frame(frame));
-                return true;
+                return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT && Client.toServer(frame);
             }
 
             @Override
             public void toPlayer(UUID player, String frame) {
-                MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+                MinecraftServer server = currentServer;
                 ServerPlayer p = server == null ? null : server.getPlayerList().getPlayer(player);
                 if (p != null && ServerPlayNetworking.canSend(p, Frame.TYPE)) ServerPlayNetworking.send(p, new Frame(frame));
             }
         });
+    }
+
+    static boolean share(String roomCode) {
+        return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT && Client.share(roomCode);
+    }
+
+    static void registerClient() {
+        Client.init();
+    }
+
+    private static final class Client {
+        private static void init() {
+            ClientPlayNetworking.registerGlobalReceiver(Frame.TYPE, (frame, context) -> PartyNet.clientReceived(frame.data()));
+            ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PartyNet.clientDisconnected());
+        }
+
+        private static boolean share(String roomCode) {
+            if (!ClientPlayNetworking.canSend(Invite.TYPE)) return false;
+            ClientPlayNetworking.send(new Invite(roomCode));
+            return true;
+        }
+
+        private static boolean toServer(String frame) {
+            if (!ClientPlayNetworking.canSend(Frame.TYPE)) return false;
+            ClientPlayNetworking.send(new Frame(frame));
+            return true;
+        }
     }
 }

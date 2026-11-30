@@ -149,6 +149,12 @@ object ModernPlatform : Platform {
 
     override fun showChatMessage(message: String, copyText: String, copyHint: String): Boolean = McCompat.showChatMessage(message, copyText, copyHint)
 
+    var partyRoomSharer: ((String) -> Boolean)? = null
+
+    override val canSharePartyRoom: Boolean get() = partyRoomSharer != null
+
+    override fun sharePartyRoom(roomCode: String): Boolean = partyRoomSharer?.invoke(roomCode) == true
+
     override fun openMusicScreen() {
         if (McCompat.glAvailable) McCompat.setScreen(ModernMusicScreen(McCompat.currentScreen())) else McCompat.notifyNoGl(again = true)
     }

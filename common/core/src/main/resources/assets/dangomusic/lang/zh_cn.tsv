@@ -145,6 +145,9 @@ ROOM CODE	房间码
 Join	加入
 Copied	已复制
 Copy	复制
+Share	分享
+Shared	已分享
+The current server does not support Listen Together sharing.	当前服务器未安装 DangoMusic，无法分享一起听房间
 IN THIS ROOM · 	房间成员 · 
   (you)	  （你）
 HOST	房主
