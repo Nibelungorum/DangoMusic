@@ -70,6 +70,27 @@ class LyricsModule : Module() {
     /** 快捷键"开关歌词"用 */
     fun toggleLyrics() = worldMode.toggle()
 
+    @ModuleValue("Cockpit lyrics", "Lyrics also sit along the side of the screen like a cockpit display, glowing in the cover color")
+    private val cockpit = BooleanValue(false)
+
+    @ModuleValue("Cockpit side", "Which side of the screen the cockpit lyrics sit on")
+    private val cockpitSide = IntValue(0, 1, 1)
+
+    @ModuleValue("Cockpit colors", "Cover color follows each song; or use your own color, a cover gradient, a rainbow, or a flowing aurora of the cover colors")
+    private val cockpitColors = IntValue(COCKPIT_COVER, COCKPIT_AURORA, COCKPIT_COVER)
+
+    @ModuleValue("Cockpit color", "Used when Cockpit colors is set to Custom color")
+    private val cockpitColor = ColorValue(0x8EC5FF)
+
+    @ModuleValue("Color in letters", "How much of the color goes into the letters themselves; 0 keeps white letters with a colored glow")
+    private val cockpitTint = FloatValue(0f, 1f, 0.2f, 2)
+
+    @ModuleValue("Glass text", "Cockpit lyrics are see-through glass that bends what is behind them")
+    private val cockpitGlass = BooleanValue(false)
+
+    @ModuleValue("Inertia", "Cockpit lyrics lag a little when you turn or jump, then spring back")
+    private val cockpitInertia = BooleanValue(false)
+
     @ModuleValue("Top-left song info", "Show the current song in the top left")
     private val nowPlaying = BooleanValue(false)
 
@@ -158,6 +179,9 @@ class LyricsModule : Module() {
     @ModuleValue("Spin", "Creatures also spin around steadily")
     private val danceSpin = BooleanValue(false)
 
+    @ModuleValue("Spin speed", "How fast creatures spin: 1× is one turn every four beats")
+    private val danceSpinSpeed = FloatValue(0.25f, 4f, 1f, 2)
+
     @ModuleValue("Bounce amount", "How much creatures squash and stretch")
     private val danceAmount = FloatValue(0.2f, 2f, 1.3f, 1)
 
@@ -186,6 +210,8 @@ class LyricsModule : Module() {
     }
 
     private val cover = CoverArt()
+    /** 驾驶舱歌词（贴在屏幕一侧的发光 / 玻璃歌词） */
+    private val side = SideLyrics()
     private val fetcher = Executors.newSingleThreadExecutor { r -> Thread(r, "Dango-Lyrics").apply { isDaemon = true } }
 
     private object NotFound
@@ -333,6 +359,7 @@ class LyricsModule : Module() {
         // 生物跟着节奏摇：每帧把设置同步过去，各版本画生物时读
         Dance.enabled = enabled && dance.get()
         Dance.spin = danceSpin.get()
+        Dance.spinSpeed = danceSpinSpeed.value
         Dance.amount = danceAmount.value
         Dance.offsetMs = danceOffset.value
         Dance.auto = danceAuto.get()
@@ -345,8 +372,8 @@ class LyricsModule : Module() {
         DangoClient.gfx.text.lyricFont(if (smoothFont.get()) LyricFonts.file(lyricFont.value) else null)
         updateClock()
         val s = current
-        // 小柱子的颜色取自封面，所以只开 Now playing 也要加载封面
-        if (s != null && (showCover.get() || nowPlaying.get() || lyricColors.value == COLORS_COVER || lyricColors.value == COLORS_GRADIENT)) {
+        // 小柱子的颜色取自封面，所以只开 Now playing 也要加载封面；驾驶舱歌词的配色也取自封面
+        if (s != null && (showCover.get() || nowPlaying.get() || cockpit.get() || lyricColors.value == COLORS_COVER || lyricColors.value == COLORS_GRADIENT)) {
             s.track.coverUrl.takeIf { it.isNotEmpty() }?.let { cover.requestUrl(s.key, it) }
         }
         cover.upload()
@@ -428,8 +455,40 @@ class LyricsModule : Module() {
         val s = current
         DangoClient.gfx.guarded {
             if (nowPlaying.get() && s != null && !songCardCovers()) drawNowPlaying(s, currentKey?.let { lyricsFor(it) })
+            // 关掉驾驶舱歌词后也再画几帧，让列表淡出而不是一下子消失（完全淡出后什么都不画）
+            if (cockpit.get() || !side.idle) drawSide(s)
             Dance.tapStatus()?.let { drawTapStatus(it) }
         }
+    }
+
+    /** 驾驶舱歌词：把这一帧的歌词、进度、封面主色交给 [SideLyrics] */
+    private fun drawSide(s: NowPlaying?) {
+        val frame = s?.let {
+            val lyrics = currentKey?.let { key -> lyricsFor(key) }
+            val pos = songPos.toLong()
+            val shown = cover.shownKey == it.key
+            SideLyrics.Frame(
+                key = it.key,
+                title = it.title,
+                artist = it.artist,
+                lines = lyrics?.lines.orEmpty(),
+                index = lyrics?.indexAt(pos) ?: -1,
+                positionMs = pos,
+                accent = if (shown) cover.accent else CoverArt.DEFAULT_ACCENT,
+                palette = if (shown) cover.palette else emptyList(),
+                beat = if (!MusicPlayer.external) MusicPlayer.beatPulse(MusicPlayer.shownPositionMs) else 0f,
+                visible = cockpit.get() && !DangoClient.platform.chatOpen,
+            )
+        }
+        side.draw(frame, SideLyrics.Settings(
+            right = cockpitSide.value == 1,
+            glass = cockpitGlass.get(),
+            inertia = cockpitInertia.get(),
+            translation = translation.get(),
+            colors = cockpitColors.value,
+            color = cockpitColor.value,
+            tint = cockpitTint.value,
+        ))
     }
 
     /** 对拍时准星下面显示点到第几下 / 点出来的 BPM */

@@ -117,6 +117,9 @@ class NeteaseMusicModule : Module() {
     @ModuleValue("Toggle lyrics", "Hotkey to turn lyrics on or off")
     private val keyLyrics = IntValue(-100, 255, 0)
 
+    @ModuleValue("Default audio quality", "Quality every song starts with; you can change it for the current song on the player bar")
+    private val audioQuality = IntValue(0, 2, 1)
+
     @ModuleValue("Volume normalization", "Keep songs at a similar loudness")
     private val normalize = BooleanValue(true)
 
@@ -198,6 +201,20 @@ class NeteaseMusicModule : Module() {
     fun toggleRepeatOne() {
         repeatOne.toggle()
         MusicPlayer.repeatOne = repeatOne.get()
+    }
+
+    /** 播放栏左边的播放模式按钮：顺序 → 单曲循环 → 随机 → 顺序（和网易云一样）。返回切到的模式名（界面提示用） */
+    fun cyclePlayMode(): String {
+        val next = when {
+            shuffle.get() -> "Play in order"
+            repeatOne.get() -> "Shuffle"
+            else -> "Repeat one"
+        }
+        shuffle.set(next == "Shuffle")
+        repeatOne.set(next == "Repeat one")
+        MusicPlayer.shuffle = shuffle.get()
+        MusicPlayer.repeatOne = repeatOne.get()
+        return next
     }
 
     /** 播放器界面里按键时调用：是某个快捷键就执行并返回 true */
@@ -326,6 +343,7 @@ class NeteaseMusicModule : Module() {
         MusicPlayer.repeatOne = repeatOne.get()
 
         MusicPlayer.normalize = normalize.get()
+        me.sorihiko.dango.music.PlaybackQuality.default = me.sorihiko.dango.music.AudioQuality.values()[audioQuality.value.coerceIn(0, 2)]
 
         // 环境音效：设置和玩家周围的环境交给解码线程
         EnvironmentAudio.enabled = envAudio.get()

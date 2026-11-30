@@ -302,12 +302,32 @@ Color of the 3D lyrics	3D 歌词的文字颜色
 Translation color	翻译颜色
 Color of the translation	翻译的文字颜色
 Under each line	原文下方
+Cockpit lyrics	驾驶舱歌词
+Along the side of the screen	贴在屏幕一侧
+Lyrics also sit along the side of the screen like a cockpit display, glowing in the cover color	歌词同时像驾驶舱显示屏一样贴在屏幕一侧，按封面主色发光
+Cockpit side	驾驶舱位置
+Which side of the screen the cockpit lyrics sit on	驾驶舱歌词放在屏幕哪一侧
+Left	左侧
+Right	右侧
+Cockpit colors	驾驶舱配色
+Cover color follows each song; or use your own color, a cover gradient, a rainbow, or a flowing aurora of the cover colors	封面主色会跟着每首歌变；也可以用自己选的颜色、封面渐变、彩虹，或者封面颜色流动的极光
+Aurora	极光
+Cockpit color	驾驶舱颜色
+Used when Cockpit colors is set to Custom color	驾驶舱配色选“自定义颜色”时用
+Color in letters	文字染色
+How much of the color goes into the letters themselves; 0 keeps white letters with a colored glow	字本身染上多少颜色；0 是白字配彩色光晕
+Glass text	玻璃字
+Cockpit lyrics are see-through glass that bends what is behind them	驾驶舱歌词的字是透明玻璃，折射后面的画面
+Inertia	惯性
+Cockpit lyrics lag a little when you turn or jump, then spring back	转视角或跳跃时，驾驶舱歌词稍微滞后再弹回来
 Dance	跳舞
 Mobs on the beat	生物跟着节奏
 Mob dance	生物跟着节奏弹
 Every creature in the world squashes and stretches on the beat of the song	世界里所有生物踩着歌曲的节拍压扁再拉长
 Spin	转圈
 Creatures also spin around steadily	生物同时匀速转圈
+Spin speed	转圈速度
+How fast creatures spin: 1× is one turn every four beats	转圈有多快：1× 是四拍转一圈
 Dance amount	摇的幅度
 How much creatures squash and stretch	压扁拉长得多厉害
 Beat offset	踩点偏移
@@ -456,3 +476,31 @@ Classical	古典
 Loudness	响度
 V-Shape	V 形
 Night	夜间
+Play in order	顺序播放
+Add to playlist	加到歌单
+Loading playlists…	正在读取歌单…
+No playlists of your own yet	还没有自己建的歌单
+Added to %s	已添加到 %s
+Already in %s	已经在 %s 里了
+This source cannot add songs to playlists.	这个音源不能往歌单里加歌。
+Log in to NetEase Cloud Music first.	请先登录网易云音乐。
+NetEase Cloud Music did not respond. Please retry.	网易云音乐没有响应，请重试。
+NetEase Cloud Music returned an incomplete response. Please retry.	网易云音乐返回的数据不完整，请重试。
+NetEase Cloud Music could not add the song. Please retry.	网易云音乐没能加上这首歌，请重试。
+Log in to QQ Music first.	请先登录 QQ 音乐。
+Please reopen the playlist list and try again.	请重新打开歌单列表再试。
+QQ Music could not find this song. Please retry.	QQ 音乐找不到这首歌，请重试。
+This song is not from QQ Music.	这首歌不是 QQ 音乐的。
+Log in to Kugou first.	请先登录酷狗。
+This song is not from Kugou.	这首歌不是酷狗的。
+This source has no liked songs.	这个音源没有红心。
+Kugou liked songs are unavailable. Please retry.	读不到酷狗的“我喜欢”，请重试。
+Default audio quality	默认音质
+Quality every song starts with; you can change it for the current song on the player bar	每首歌默认用的音质；正在放的这首可以在播放栏上临时换
+Standard quality	标准
+High quality	极高
+Lossless quality	无损
+Current song quality	当前歌曲音质
+Up to 128 kbps	128kbps
+Near-CD detail, up to 320 kbps	近 CD 音质的细节体验，最高 320kbps
+Lossless FLAC, needs membership and much more data	无损 FLAC，一般要会员，文件也大得多
