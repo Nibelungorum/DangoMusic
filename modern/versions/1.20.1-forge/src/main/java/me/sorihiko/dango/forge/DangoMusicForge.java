@@ -4,6 +4,9 @@ import me.sorihiko.dango.modern.DanceRender;
 import me.sorihiko.dango.modern.ModernDango;
 import me.sorihiko.dango.music.Dance;
 import me.sorihiko.dango.modern.ModernKeyBindings;
+import me.sorihiko.dango.modern.ModernPlatform;
+import me.sorihiko.dango.party.ListenParty;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +30,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 public class DangoMusicForge {
 
     public DangoMusicForge() {
-        // 纯客户端 mod：在服务器上什么都不做
+        PartyNetwork.register();
         if (FMLEnvironment.dist == Dist.CLIENT) {
             Client.init();
         }
@@ -38,7 +41,8 @@ public class DangoMusicForge {
         static void init() {
             FMLJavaModLoadingContext.get().getModEventBus().addListener(Client::onRegisterKeys);
             ModernDango.start();
-            PartyNetwork.register();
+            ModernPlatform.INSTANCE.setPartyRoomSharer(PartyNetwork::share);
+            MinecraftForge.EVENT_BUS.addListener(Client::onRegisterClientCommands);
             MinecraftForge.EVENT_BUS.addListener(Client::onClientTick);
             MinecraftForge.EVENT_BUS.addListener(Client::onPlaySound);
             MinecraftForge.EVENT_BUS.addListener(Client::onRenderLevel);
@@ -46,6 +50,10 @@ public class DangoMusicForge {
             MinecraftForge.EVENT_BUS.addListener(Client::onOverlayDrawn);
             MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, Client::onRenderLivingPre);
             MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, Client::onRenderLivingPost);
+        }
+
+        private static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
+            PartyShare.registerCommands(event.getDispatcher(), ListenParty.INSTANCE::join);
         }
 
         private static void onMenuDraw(net.minecraftforge.client.event.ScreenEvent.Render.Post event) {
