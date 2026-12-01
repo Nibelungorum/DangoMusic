@@ -19,7 +19,7 @@ final class PartyShare {
         MutableComponent link = Component.literal("点击此处加入").withStyle(style -> style
             .withColor(ChatFormatting.AQUA)
             .withUnderlined(true)
-            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/dangomusic join " + roomCode)));
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/dangomusic join \"" + roomCode + "\"")));
         return Component.literal("<" + senderName + ">我的耳机分你一半，快来和我一起听歌吧: ").append(link);
     }
 
