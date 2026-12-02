@@ -7,7 +7,7 @@ Approved in conversation: use the client dispatch fix, with no automatic room sw
 - Only the Forge 1.20.1 adapter and its build/resources change. Shared core, NeoForge and Fabric remain unchanged.
 - A client-only mixin intercepts `ClientPacketListener.sendUnsignedCommand` for the exact `dangomusic join ` command prefix (no leading slash at this API boundary).
 - The interceptor calls Forge's existing `ClientCommandHandler.runCommand` and returns true only if it handles the command. Other commands retain vanilla behavior and signed-argument restrictions.
-- The mixin is listed under `client`, registered through the Forge jar manifest, and supplied with an SRG refmap.
+- The mixin is listed under `client` and registered through the Forge jar manifest. Loom directly remaps its method selector to SRG; the final selector is `m_246979_(Ljava/lang/String;)Z`. No legacy annotation processor/refmap is used: its mapping service traverses unconfigured sibling Loom projects under configure-on-demand and fails during remap.
 
 ## Command feedback
 
@@ -20,6 +20,6 @@ Approved in conversation: use the client dispatch fix, with no automatic room sw
 ## Verification and delivery
 
 - User explicitly requested compilation only: no automated tests, game/server launch, multiplayer checks or Maven publication.
-- Compile/remap the Forge target; inspect the final manifest, client-only mixin list, SRG refmap and packaged feedback strings.
+- Compile/remap the Forge target; inspect the final manifest, client-only mixin list, directly mapped SRG selector and packaged feedback strings.
 - Commit and normally push only `fix/forge-1.20.1-dedicated-party`; copy the final installable jar to the primary checkout's `build/libs/`.
 - The client must be updated. The currently installed server jar can remain unchanged.

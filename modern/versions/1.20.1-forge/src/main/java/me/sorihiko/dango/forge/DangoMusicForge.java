@@ -5,7 +5,6 @@ import me.sorihiko.dango.modern.ModernDango;
 import me.sorihiko.dango.music.Dance;
 import me.sorihiko.dango.modern.ModernKeyBindings;
 import me.sorihiko.dango.modern.ModernPlatform;
-import me.sorihiko.dango.party.ListenParty;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 
 import net.minecraftforge.api.distmarker.Dist;
@@ -53,7 +52,7 @@ public class DangoMusicForge {
         }
 
         private static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-            PartyShare.registerCommands(event.getDispatcher(), ListenParty.INSTANCE::join);
+            PartyShare.registerCommands(event.getDispatcher(), PartyCommands::join);
         }
 
         private static void onMenuDraw(net.minecraftforge.client.event.ScreenEvent.Render.Post event) {
@@ -71,7 +70,10 @@ public class DangoMusicForge {
 
         /** 每个游戏 tick 开头 */
         static void onClientTick(TickEvent.ClientTickEvent event) {
-            if (event.phase == TickEvent.Phase.START) ModernDango.tick();
+            if (event.phase == TickEvent.Phase.START) {
+                ModernDango.tick();
+                PartyCommands.tick();
+            }
         }
 
         /** 原版画完暗角：Song card、灵动岛、Now playing 画在这里（暗角压不到，快捷栏照常盖在上面） */
